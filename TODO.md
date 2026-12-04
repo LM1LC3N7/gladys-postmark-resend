@@ -36,6 +36,8 @@
 - `FileStore.load()`: `stat` before `readFile` so a file over 1 MB is never read whole.
 - A scene recipient list of one e-mail per recipient (hidden addresses), for a 0.2.
 
+- Review r2 minors (`_lots/lot28/reviews/postmark-resend-r2.md`): M1, corruption then `.bad` created then writes impossible then restart (file absent) gives the full cap again (10 sends seen): copy to `.bad` and write the marker before returning `corrupt`; M2, rounding at the window edge can leave out a restored spare send (one email too many at most): use `at >= since - 1000`.
+
 ## Later
 
 - An HTML part, attachments (a camera image), templates, Postmark message
