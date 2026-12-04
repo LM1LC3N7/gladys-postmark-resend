@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
 ### Added
 
 - The “Send an e-mail (Postmark / Resend)” scene action: a plain-text e-mail
@@ -32,3 +34,6 @@ the notes of the version's GitHub Release.
 - Resend: “API key is invalid” (400, 401 or 403) refuses the key; Postmark 404,
   413 and 415 give the e-mail back only with a Postmark error code in the body.
 - The scene action says that several recipients see each other's addresses.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-postmark-resend/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-postmark-resend/releases/tag/v0.1.1
