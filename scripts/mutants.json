@@ -1,0 +1,530 @@
+[
+  {
+    "name": "refused key sent again",
+    "file": "src/app.js",
+    "from": "if (!allowRefused && this.isRefused(cfg)) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "no pause after a 429 or 5xx",
+    "file": "src/app.js",
+    "from": "      const { key, vars } = this.pauseReason(left);\n      throw this.error(key, vars);",
+    "to": "      void key, vars;"
+  },
+  {
+    "name": "no daily limit",
+    "file": "src/app.js",
+    "from": "    if (sends.length + count > cfg.dailyLimit) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "more recipients than the limit not refused",
+    "file": "src/app.js",
+    "from": "    if (count > cfg.dailyLimit) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "daily window shorter than 24 hours",
+    "file": "src/app.js",
+    "from": "this.sends = this.sends.filter((at) => at > since);",
+    "to": "this.sends = this.sends.filter((at) => at > since + 3600000);"
+  },
+  {
+    "name": "not counted before leaving",
+    "file": "src/app.js",
+    "from": "      this.sends.push(...marks);\n      const saved",
+    "to": "      const saved"
+  },
+  {
+    "name": "an e-mail that may have left given back",
+    "file": "src/app.js",
+    "from": "err.sent === false) this.uncount(marks);",
+    "to": "err.sent !== true) this.uncount(marks);"
+  },
+  {
+    "name": "recipient outside the list accepted",
+    "file": "src/app.js",
+    "from": "  return match ? [match] : null;",
+    "to": "  return match ? [match] : [email];"
+  },
+  {
+    "name": "recipient list not checked again after the queue",
+    "file": "src/app.js",
+    "from": "if (!to.every((e) => listed.has(e))) throw this.error('recipient_not_listed');",
+    "to": ""
+  },
+  {
+    "name": "key changed while waiting not checked",
+    "file": "src/app.js",
+    "from": "      throw this.error('config_changed');",
+    "to": "        void 0;"
+  },
+  {
+    "name": "new key not tried after a collision (no full hash in memory)",
+    "file": "src/app.js",
+    "from": "    if (this.refusedFull) return this.refusedFull === sha256(credsOf(cfg));\n",
+    "to": "\n"
+  },
+  {
+    "name": "refusal not pinned to the key matched first",
+    "file": "src/app.js",
+    "from": "    if (this.printsMatch(this.refused, cfg)) this.refusedFull = sha256(credsOf(cfg));",
+    "to": ""
+  },
+  {
+    "name": "one print only",
+    "file": "src/app.js",
+    "from": "      fp8(refused.salt, cfg, 'a') === refused.fp && fp8(refused.salt, cfg, 'b') === refused.fp2",
+    "to": "      fp8(refused.salt, cfg, 'a') === refused.fp"
+  },
+  {
+    "name": "pause lifted by a success that left before it",
+    "file": "src/app.js",
+    "from": "    if (pauseGen === this.pauseGen) {",
+    "to": "    if (true) {"
+  },
+  {
+    "name": "pause step not doubled",
+    "file": "src/app.js",
+    "from": "Math.min(this.pauseStep * 2, PAUSE_MAX_MS)",
+    "to": "Math.min(this.pauseStep, PAUSE_MAX_MS)"
+  },
+  {
+    "name": "Retry-After not capped at 6 h",
+    "file": "src/app.js",
+    "from": "? Math.min(err.retryAfterMs, RETRY_AFTER_MAX_MS)",
+    "to": "? err.retryAfterMs"
+  },
+  {
+    "name": "401/403 pause not lifted by new settings",
+    "file": "src/app.js",
+    "from": "if (before) this.liftSettingsPause();",
+    "to": ""
+  },
+  {
+    "name": "a future time in /data not counted",
+    "file": "src/app.js",
+    "from": "const ago = Number.isFinite(at) ? Math.max(0, wall - at) : 0;\n      if (ago < DAY_MS)",
+    "to": "const ago = Number.isFinite(at) ? wall - at : 0;\n      if (ago >= 0 && ago < DAY_MS)"
+  },
+  {
+    "name": "pause from /data not restored",
+    "file": "src/app.js",
+    "from": "          this.pauseUntil = now + left;",
+    "to": "          void left;"
+  },
+  {
+    "name": "/data written before it was read",
+    "file": "src/app.js",
+    "from": "    if (!this.storeReady) return Promise.resolve(false);",
+    "to": ""
+  },
+  {
+    "name": "/data save awaited without bound",
+    "file": "src/app.js",
+    "from": "const saved = await within(this.save(), SAVE_BUDGET_MS, this.timers, false);",
+    "to": "const saved = await this.save();"
+  },
+  {
+    "name": "waiting deadline not enforced",
+    "file": "src/app.js",
+    "from": "          reject(this.error('busy'));\n        },\n        Math.max(0, deadline - MIN_REQUEST_MS - this.now()),",
+    "to": "        },\n        Math.max(0, deadline - MIN_REQUEST_MS - this.now()),"
+  },
+  {
+    "name": "no queue bound",
+    "file": "src/app.js",
+    "from": "if (this.waiting.length >= MAX_WAITING) return",
+    "to": "if (false) return"
+  },
+  {
+    "name": "getConfig not retried",
+    "file": "src/app.js",
+    "from": "          this.refreshConfig(Math.min(delay * 2, CONFIG_RETRY_MAX_MS));",
+    "to": ""
+  },
+  {
+    "name": "request not aborted at its deadline",
+    "file": "src/app.js",
+    "from": "const timer = this.timers.setTimeout(() => controller.abort(), left);",
+    "to": "const timer = this.timers.setTimeout(() => {}, left);"
+  },
+  {
+    "name": "config: too many recipients accepted",
+    "file": "src/config.js",
+    "from": "  if (list.length > MAX_RECIPIENTS) return",
+    "to": "  if (false) return"
+  },
+  {
+    "name": "config: one bad recipient skipped",
+    "file": "src/config.js",
+    "from": "    if (!email) return { reason: 'recipients_invalid' };",
+    "to": "    if (!email) continue;"
+  },
+  {
+    "name": "subject line breaks kept",
+    "file": "src/config.js",
+    "from": "      .replace(/[\\u0000-\\u001f\\u007f\\u2028\\u2029]/g, ' ')\n      .replace(/\\s+/g, ' ')\n",
+    "to": "\n"
+  },
+  {
+    "name": "body not bounded",
+    "file": "src/app.js",
+    "from": "      MAX_TEXT,\n    ).trim()",
+    "to": "      1e9,\n    ).trim()"
+  },
+  {
+    "name": "spare budget not checked",
+    "file": "src/app.js",
+    "from": "if (!saved && this.spareUsed() + count > SPARE_EMAILS) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "spare e-mails not counted",
+    "file": "src/app.js",
+    "from": "if (!saved) this.spare.push(...marks);",
+    "to": ""
+  },
+  {
+    "name": "a save too slow counts as written",
+    "file": "src/app.js",
+    "from": "SAVE_BUDGET_MS, this.timers, false)",
+    "to": "SAVE_BUDGET_MS, this.timers, true)"
+  },
+  {
+    "name": "unread /data counts as written",
+    "file": "src/app.js",
+    "from": "if (!this.storeReady) return Promise.resolve(false);",
+    "to": "if (!this.storeReady) return Promise.resolve(true);"
+  },
+  {
+    "name": "status without the spare budget used up",
+    "file": "src/app.js",
+    "from": "if (this.spareUsed() >= SPARE_EMAILS) return",
+    "to": "if (false) return"
+  },
+  {
+    "name": "401/403 pause kept for other settings after a restart",
+    "file": "src/app.js",
+    "from": "if (!print || !cfg?.ok || !SETTINGS_PAUSE.has(this.pauseCause)) return;",
+    "to": "return;"
+  },
+  {
+    "name": "sender not in the print of a pause",
+    "file": "src/app.js",
+    "from": "    .update(`${label}\\n${credsOf(cfg)}\\n${cfg.senderEmail}`)",
+    "to": "    .update(`${label}\\n${credsOf(cfg)}`)"
+  },
+  {
+    "name": "a value that is not a time not counted",
+    "file": "src/app.js",
+    "from": "Number.isFinite(at) ? Math.max(0, wall - at) : 0;",
+    "to": "Number.isFinite(at) ? Math.max(0, wall - at) : DAY_MS;"
+  },
+  {
+    "name": "a sends list that is not a list reads as empty",
+    "file": "src/app.js",
+    "from": "if (data?.sends !== undefined && !Array.isArray(data.sends)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "a surrogate pair cut in two",
+    "file": "src/config.js",
+    "from": "return last >= 0xd800 && last <= 0xdbff ? out.slice(0, -1) : out;",
+    "to": "return out;"
+  },
+  {
+    "name": "not counted again after the save",
+    "file": "src/app.js",
+    "from": "      this.sends.push(...marks);\n      if (!saved) this.spare",
+    "to": "      if (!saved) this.spare"
+  },
+  {
+    "name": "limit counts one per e-mail, not per recipient",
+    "file": "src/app.js",
+    "from": "const count = to.length; //",
+    "to": "const count = 1; //"
+  },
+  {
+    "name": "a refused e-mail stays counted",
+    "file": "src/app.js",
+    "from": "if (err instanceof ProviderError && err.sent === false) this.uncount(marks);",
+    "to": "void marks;"
+  },
+  {
+    "name": "limit not checked again after the queue",
+    "file": "src/app.js",
+    "from": "    this.gate(cfg, { allowRefused: test, count });\n    return cfg;",
+    "to": "    this.gate(cfg, { allowRefused: test, count: 0 });\n    return cfg;"
+  },
+  {
+    "name": "Test refused on a refused key",
+    "file": "src/app.js",
+    "from": "this.gate(startCfg, { allowRefused: test, count });",
+    "to": "this.gate(startCfg, { allowRefused: false, count });"
+  },
+  {
+    "name": "Test to the first recipient, not the test address",
+    "file": "src/app.js",
+    "from": "      to: [PROVIDERS[cfg.provider].test],",
+    "to": "      to: [cfg.recipients[0]],"
+  },
+  {
+    "name": "sender not the configured one",
+    "file": "src/app.js",
+    "from": "return { from: fromAddress(cfg.senderName, cfg.senderEmail), to",
+    "to": "return { from: fromAddress(cfg.senderName, cfg.recipients[0]), to"
+  },
+  {
+    "name": "token not part of the credentials",
+    "file": "src/app.js",
+    "from": "const credsOf = (cfg) => `${cfg.provider}\\n${cfg.token}`;",
+    "to": "const credsOf = (cfg) => `${cfg.provider}`;"
+  },
+  {
+    "name": "not read again after the save",
+    "file": "src/app.js",
+    "from": "        this.recheck(startCfg, { to, test, count });\n        if (!saved",
+    "to": "        if (!saved"
+  },
+  {
+    "name": "late refusal of an old key acts on the new one",
+    "file": "src/app.js",
+    "from": "if (!current && (SETTINGS_PAUSE.has(kind) || kind === 'refused')) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "no sending rate",
+    "file": "src/app.js",
+    "from": "this.nextAt = this.now() + this.spacingMs;",
+    "to": "this.nextAt = 0;"
+  },
+  {
+    "name": "rate wait past the deadline not refused",
+    "file": "src/app.js",
+    "from": "if (deadline - this.now() - wait < MIN_REQUEST_MS) throw this.error('busy');",
+    "to": "void wait;"
+  },
+  {
+    "name": "two requests in flight",
+    "file": "src/constants.js",
+    "from": "export const MAX_IN_FLIGHT = 1;",
+    "to": "export const MAX_IN_FLIGHT = 2;"
+  },
+  {
+    "name": "client: redirect followed",
+    "file": "src/providers.js",
+    "from": "redirect: 'manual',",
+    "to": "redirect: 'follow',"
+  },
+  {
+    "name": "client: response not bounded",
+    "file": "src/providers.js",
+    "from": "    if (size > max) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "client: a reset after the request said not sent",
+    "file": "src/providers.js",
+    "from": "sent: NOT_SENT.has(errCode) ? false : 'maybe',",
+    "to": "sent: false,"
+  },
+  {
+    "name": "client: a date read without the Date of the answer",
+    "file": "src/providers.js",
+    "from": "  if (!Number.isFinite(at)) return undefined;",
+    "to": "  void at;"
+  },
+  {
+    "name": "sender name not cleaned",
+    "file": "src/app.js",
+    "from": ".replace(/[\"\\\\<>\\u0000-\\u001f\\u007f]/g, ' '),",
+    "to": ".replace(/[\\u0000-\\u001f]/g, ' '),"
+  },
+  {
+    "name": "spacing shortened by an early timer",
+    "file": "src/app.js",
+    "from": "wait > 0; wait = this.nextAt - this.now()) {",
+    "to": "wait > 0; wait = 0) {"
+  },
+  {
+    "name": "non-ASCII local part accepted",
+    "file": "src/config.js",
+    "from": "\\u007f-\\uffff]{1,64}@",
+    "to": "\\u007f]{1,64}@"
+  },
+  {
+    "name": "stop does not cut the spacing wait",
+    "file": "src/app.js",
+    "from": "        if (this.stopped) throw this.error('stopped');\n      }\n      // Things may",
+    "to": "      }\n      // Things may"
+  },
+  {
+    "name": "client: Postmark 429 said not sent",
+    "file": "src/providers.js",
+    "from": "if (status === 429) fail('throttled', status, '', 'maybe', retryAfterMs(headers));",
+    "to": "if (status === 429) fail('throttled', status, '', false, retryAfterMs(headers));"
+  },
+  {
+    "name": "client: Postmark 5xx said not sent",
+    "file": "src/providers.js",
+    "from": "if (status >= 500) fail('unavailable', status, '', 'maybe', retryAfterMs(headers));",
+    "to": "if (status >= 500) fail('unavailable', status, '', false, retryAfterMs(headers));"
+  },
+  {
+    "name": "client: Postmark unknown answer given back",
+    "file": "src/providers.js",
+    "from": "fail('unexpected', status, code === null ? '' : `ErrorCode ${code}`, 'maybe');",
+    "to": "fail('unexpected', status, code === null ? '' : `ErrorCode ${code}`, false);"
+  },
+  {
+    "name": "client: Postmark 200 not ErrorCode 0 said not sent",
+    "file": "src/providers.js",
+    "from": "    fail('unexpected', status, '', 'maybe');\n  }",
+    "to": "    fail('unexpected', status, '', false);\n  }"
+  },
+  {
+    "name": "client: Postmark 401 without ErrorCode 10 a refusal",
+    "file": "src/providers.js",
+    "from": "if (status === 401 && code === 10)",
+    "to": "if (status === 401)"
+  },
+  {
+    "name": "client: Postmark 422 without ErrorCode a refusal",
+    "file": "src/providers.js",
+    "from": "if (status === 422 && code !== null)",
+    "to": "if (status === 422)"
+  },
+  {
+    "name": "client: Postmark inactive recipient read as invalid",
+    "file": "src/providers.js",
+    "from": "  406: 'inactive',",
+    "to": "  406: 'invalid',"
+  },
+  {
+    "name": "client: Postmark denial read as a refusal of the token",
+    "file": "src/providers.js",
+    "from": "  1480: 'denied',",
+    "to": "  1480: 'refused',"
+  },
+  {
+    "name": "client: Resend 429 said not sent",
+    "file": "src/providers.js",
+    "from": "      name,\n      'maybe',\n      retryAfterMs(headers),",
+    "to": "      name,\n      false,\n      retryAfterMs(headers),"
+  },
+  {
+    "name": "client: Resend quota read as a rate",
+    "file": "src/providers.js",
+    "from": "RESEND_QUOTAS.has(name) ? 'quota' : 'throttled',",
+    "to": "'throttled',"
+  },
+  {
+    "name": "client: Resend 5xx said not sent",
+    "file": "src/providers.js",
+    "from": "if (status >= 500) fail('unavailable', status, name, 'maybe', retryAfterMs(headers));",
+    "to": "if (status >= 500) fail('unavailable', status, name, false, retryAfterMs(headers));"
+  },
+  {
+    "name": "client: Resend unknown answer given back",
+    "file": "src/providers.js",
+    "from": "  fail('unexpected', status, name, 'maybe');",
+    "to": "  fail('unexpected', status, name, false);"
+  },
+  {
+    "name": "client: Resend name at any status a refusal",
+    "file": "src/providers.js",
+    "from": "const table = Object.hasOwn(RESEND, status) ? RESEND[status] : null;",
+    "to": "const table = Object.assign({}, ...Object.values(RESEND));"
+  },
+  {
+    "name": "client: Resend inherited name a refusal",
+    "file": "src/providers.js",
+    "from": "const kind = table && Object.hasOwn(table, name) ? table[name] : '';",
+    "to": "const kind = table?.[name];"
+  },
+  {
+    "name": "client: Resend invalid_permission read as a refusal of the key",
+    "file": "src/providers.js",
+    "from": "    invalid_permission: 'denied',",
+    "to": "    invalid_permission: 'refused',"
+  },
+  {
+    "name": "client: redirect followed",
+    "file": "src/providers.js",
+    "from": "redirect: 'manual',",
+    "to": "redirect: 'follow',"
+  },
+  {
+    "name": "client: response not bounded",
+    "file": "src/providers.js",
+    "from": "text = await readBounded(response, MAX_RESPONSE_BYTES);",
+    "to": "text = await response.text();"
+  },
+  {
+    "name": "client: a reset after the request said not sent",
+    "file": "src/providers.js",
+    "from": "sent: NOT_SENT.has(errCode) ? false : 'maybe',",
+    "to": "sent: false,"
+  },
+  {
+    "name": "client: provider outside the list sent",
+    "file": "src/providers.js",
+    "from": "const classify = Object.hasOwn(CLASSIFY, provider) ? CLASSIFY[provider] : null;",
+    "to": "const classify = CLASSIFY[provider] ?? classifyPostmark;"
+  },
+  {
+    "name": "client: credential with a control character sent",
+    "file": "src/providers.js",
+    "from": "if (typeof token !== 'string' || !token || /[\\u0000-\\u001f\\u007f]/.test(token)) {",
+    "to": "if (typeof token !== 'string' || !token) {"
+  },
+  {
+    "name": "config: Postmark token not anchored at the end",
+    "file": "src/config.js",
+    "from": "[0-9a-fA-F]{12}$/;",
+    "to": "[0-9a-fA-F]{12}/;"
+  },
+  {
+    "name": "config: Resend key with spaces accepted",
+    "file": "src/config.js",
+    "from": "const RESEND_KEY = /^re_[A-Za-z0-9_-]{8,125}$/;",
+    "to": "const RESEND_KEY = /^re_[\\s\\S]{8,125}$/;"
+  },
+  {
+    "name": "config: the other provider's credential read",
+    "file": "src/config.js",
+    "from": "const value = provider === 'postmark' ? config.postmark_server_token : config.resend_api_key;",
+    "to": "const value = config.postmark_server_token || config.resend_api_key;"
+  },
+  {
+    "name": "config: provider not a string taken as the default",
+    "file": "src/config.js",
+    "from": "(typeof config.provider !== 'string' || !PROVIDER_KEYS.includes(config.provider.trim()))",
+    "to": "(typeof config.provider === 'string' && !PROVIDER_KEYS.includes(config.provider.trim()))"
+  },
+  {
+    "name": "pause of another provider kept",
+    "file": "src/app.js",
+    "from": "if (cfg?.ok && this.pauseProvider && cfg.provider !== this.pauseProvider) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "provider of the pause not kept in /data",
+    "file": "src/app.js",
+    "from": "              provider: this.pauseProvider,\n",
+    "to": ""
+  },
+  {
+    "name": "pause provider not set",
+    "file": "src/app.js",
+    "from": "      this.pauseProvider = cfg.provider;\n",
+    "to": ""
+  },
+  {
+    "name": "subject not on one line",
+    "file": "src/app.js",
+    "from": "const subject = oneLine(fields?.subject, MAX_SUBJECT) || cfg.subject;",
+    "to": "const subject = String(fields?.subject ?? '') || cfg.subject;"
+  }
+]

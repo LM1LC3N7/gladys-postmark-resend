@@ -1,177 +1,264 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "provider",
+  "name": "Postmark / Resend",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial: e-mails from your scenes through your Postmark or Resend account.",
+    "fr": "Non officiel : e-mails de vos scènes via votre compte Postmark ou Resend."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-postmark-resend:0.1.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-postmark-resend/main/cover.png",
+  "categories": ["notifications"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Postmark / Resend in Gladys",
+        "fr": "Postmark / Resend dans Gladys"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial integration, not affiliated with Postmark (ActiveCampaign) nor Resend. It only sends e-mails, never reads any, through the “Send an e-mail (Postmark / Resend)” scene action, and only to the recipients listed below. One provider at a time, chosen below: only its own credential is read. At Postmark, confirm the sender (sender signature or domain) and copy a server token; at Resend, verify the sending domain and create an API key with “Sending access”. Then click “Test”: one e-mail goes to the test address of the provider, which delivers nothing. Every e-mail counts in your plan at the provider (the test one too); the daily limit below stops a runaway scene.",
+        "fr": "Intégration non officielle, sans lien avec Postmark (ActiveCampaign) ni Resend. Elle envoie des e-mails, n’en lit jamais, par l’action de scène « Envoyer un e-mail (Postmark / Resend) », et seulement aux destinataires listés ci-dessous. Un seul fournisseur à la fois, choisi ci-dessous : seul son propre identifiant est lu. Chez Postmark, confirmez l’expéditeur (signature d’expéditeur ou domaine) et copiez un jeton de serveur ; chez Resend, vérifiez le domaine d’envoi et créez une clé d’API avec « Sending access ». Cliquez ensuite sur « Tester » : un e-mail part vers l’adresse de test du fournisseur, qui ne distribue rien. Chaque e-mail compte dans votre forfait chez le fournisseur (celui du test aussi) ; le plafond journalier ci-dessous arrête une scène qui s’emballe."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://postmarkapp.com/support/article/1008-what-are-the-account-and-server-api-tokens",
+          "label": {
+            "en": "Postmark: server API token",
+            "fr": "Postmark : jeton d’API de serveur"
+          }
+        },
+        {
+          "url": "https://resend.com/docs/dashboard/api-keys/introduction",
+          "label": {
+            "en": "Resend: API keys",
+            "fr": "Resend : clés d’API"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-postmark-resend/blob/main/docs/en.md",
+          "label": {
+            "en": "Guide (English)",
+            "fr": "Guide (anglais)"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-postmark-resend/blob/main/docs/fr.md",
+          "label": {
+            "en": "Guide (French)",
+            "fr": "Guide (français)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "provider",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "required": true,
+      "default": "postmark",
+      "label": {
+        "en": "Provider",
+        "fr": "Fournisseur"
+      },
+      "description": {
+        "en": "The e-mail provider used. Only the credential of this provider is read; the other one is ignored.",
+        "fr": "Le fournisseur d’e-mails utilisé. Seul l’identifiant de ce fournisseur est lu ; l’autre est ignoré."
+      },
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "postmark",
+          "label": {
+            "en": "Postmark",
+            "fr": "Postmark"
+          }
+        },
+        {
+          "value": "resend",
+          "label": {
+            "en": "Resend",
+            "fr": "Resend"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
+      "key": "postmark_server_token",
+      "type": "secret",
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "label": {
+        "en": "Postmark server token",
+        "fr": "Jeton de serveur Postmark"
+      },
+      "description": {
+        "en": "For Postmark: the “Server API token” of a Postmark server (API Tokens tab). Kept by Gladys in its database, never shown again, sent only to Postmark.",
+        "fr": "Pour Postmark : le « Server API token » d’un serveur Postmark (onglet API Tokens). Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à Postmark."
+      }
+    },
+    {
+      "key": "resend_api_key",
+      "type": "secret",
+      "required": false,
+      "label": {
+        "en": "Resend API key",
+        "fr": "Clé d’API Resend"
+      },
+      "description": {
+        "en": "For Resend: an API key, starts with “re_”; “Sending access” is enough. Kept by Gladys in its database, never shown again, sent only to Resend.",
+        "fr": "Pour Resend : une clé d’API, commence par « re_ » ; « Sending access » suffit. Gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à Resend."
+      }
+    },
+    {
+      "key": "sender_email",
+      "type": "string",
+      "required": true,
+      "label": {
+        "en": "Sender address",
+        "fr": "Adresse de l’expéditeur"
+      },
+      "description": {
+        "en": "Must be confirmed at the provider chosen (Postmark: a sender signature or its domain; Resend: a verified domain), otherwise it refuses every e-mail.",
+        "fr": "Doit être confirmée chez le fournisseur choisi (Postmark : une signature d’expéditeur ou son domaine ; Resend : un domaine vérifié), sinon il refuse chaque e-mail."
+      },
+      "placeholder": {
+        "en": "home@example.com",
+        "fr": "maison@example.com"
+      }
+    },
+    {
+      "key": "sender_name",
+      "type": "string",
+      "required": false,
+      "default": "Gladys",
+      "label": {
+        "en": "Sender name",
+        "fr": "Nom de l’expéditeur"
+      }
+    },
+    {
+      "key": "recipients",
+      "type": "string",
+      "required": true,
+      "label": {
+        "en": "Recipients",
+        "fr": "Destinataires"
+      },
+      "description": {
+        "en": "1 to 10 addresses separated by commas. The scenes write only to these: to all of them, or to the one the action names. With several, they receive one e-mail together and see each other’s addresses (use one action per recipient to avoid it); each counts as one e-mail.",
+        "fr": "1 à 10 adresses séparées par des virgules. Les scènes n’écrivent qu’à elles : à toutes, ou à celle que l’action nomme. À plusieurs, elles reçoivent un même e-mail et voient les adresses des autres (une action par destinataire pour l’éviter) ; chacune compte pour un e-mail."
+      },
+      "placeholder": {
+        "en": "me@example.com, you@example.com",
+        "fr": "moi@example.com, toi@example.com"
+      }
+    },
+    {
+      "key": "default_subject",
+      "type": "string",
+      "required": false,
+      "default": "Gladys",
+      "label": {
+        "en": "Default subject",
+        "fr": "Objet par défaut"
+      },
+      "description": {
+        "en": "Used by the scene action when it gives no subject.",
+        "fr": "Utilisé par l’action de scène quand elle ne donne pas d’objet."
+      }
+    },
+    {
+      "key": "daily_limit",
+      "type": "number",
+      "required": false,
+      "default": 20,
+      "min": 1,
+      "max": 500,
+      "label": {
+        "en": "Daily limit of e-mails",
+        "fr": "Plafond journalier d’e-mails"
+      },
+      "description": {
+        "en": "At most this many e-mails in any 24 hours, one per recipient, the Test e-mail included; beyond, nothing is sent and the action fails. Kept across restarts, shared by both providers.",
+        "fr": "Au plus ce nombre d’e-mails sur 24 heures glissantes, un par destinataire, e-mail de Tester compris ; au-delà, rien n’est envoyé et l’action échoue. Conservé aux redémarrages, commun aux deux fournisseurs."
+      }
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "test_connection",
+      "timeout_seconds": 30,
+      "label": {
+        "en": "Test",
+        "fr": "Tester"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
+      "description": {
+        "en": "Sends one e-mail from the sender to the test address of the provider chosen (Postmark: test@blackhole.postmarkapp.com; Resend: delivered@resend.dev) with the saved settings: the provider checks the credential and the sender, then drops the e-mail. Counted by the provider like any e-mail and in the daily limit.",
+        "fr": "Envoie un e-mail de l’expéditeur à l’adresse de test du fournisseur choisi (Postmark : test@blackhole.postmarkapp.com ; Resend : delivered@resend.dev) avec les réglages enregistrés : le fournisseur vérifie l’identifiant et l’expéditeur, puis jette l’e-mail. Compté par le fournisseur comme tout e-mail et dans le plafond journalier."
+      }
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "send_email",
+      "label": {
+        "en": "Send an e-mail (Postmark / Resend)",
+        "fr": "Envoyer un e-mail (Postmark / Resend)"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Sends one plain-text e-mail to the recipients of the configuration through the provider chosen, within the daily limit. Never sent twice: when the provider does not confirm, the action fails without sending again.",
+        "fr": "Envoie un e-mail en texte brut aux destinataires de la configuration par le fournisseur choisi, dans la limite du plafond journalier. Jamais envoyé deux fois : si le fournisseur ne confirme pas, l’action échoue sans renvoyer."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "to",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Recipient (empty: every recipient of the configuration)",
+            "fr": "Destinataire (vide : tous les destinataires de la configuration)"
+          },
+          "description": {
+            "en": "One of the addresses of the configuration; any other is refused.",
+            "fr": "Une des adresses de la configuration ; toute autre est refusée."
+          },
+          "placeholder": {
+            "en": "me@example.com",
+            "fr": "moi@example.com"
+          }
+        },
+        {
+          "key": "subject",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Subject (empty: the default subject)",
+            "fr": "Objet (vide : l’objet par défaut)"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Text",
+            "fr": "Texte"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "message_id",
+          "type": "string",
+          "label": {
+            "en": "Message id of the provider",
+            "fr": "Identifiant du message chez le fournisseur"
+          }
         }
       ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

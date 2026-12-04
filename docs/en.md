@@ -1,61 +1,108 @@
-# Demo Devices Template
+# Postmark / Resend for Gladys
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Unofficial integration, not affiliated with Postmark (ActiveCampaign) nor Resend. It **sends** e-mails from
+your scenes through your own Postmark or Resend account, one provider at a time, chosen in the configuration;
+it never reads any. This integration has never been tested with a real Postmark or Resend account: it was
+built from the official documentation of both providers and tested against local fake servers. Reports are
+welcome.
 
-## What you get
+## What leaves, and when
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+An e-mail leaves only on one of these two paths:
 
-## Configuration
+1. **The “Send an e-mail (Postmark / Resend)” scene action**: one plain-text e-mail, with an optional
+   subject (the default subject otherwise), to the **recipients of the configuration**: all of them when the
+   “Recipient” field is empty, or the one it names. An address that is not in the list is refused and nothing
+   leaves: a scene cannot write to anyone else. Several recipients receive the same e-mail together, in “To”,
+   and see each other's addresses (both providers require a “To”); to avoid it, use one action per recipient.
+   Its output `message_id` is the id the provider gives to the e-mail.
+2. **The Test button**: one e-mail from your sender to the **test address** of the provider chosen, which
+   accepts and drops it: `test@blackhole.postmarkapp.com` (Postmark) or `delivered@resend.dev` (Resend). It
+   checks the credential and the sender. Both providers count it in your plan like any e-mail, so it is
+   **counted in the daily limit** too.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+Nothing is sent at start-up, on a schedule, on a reconnection or when the configuration is saved. The Gladys
+messages (“Send a message” action, system messages) are not relayed: this integration only serves scenes.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## Setting up
 
-## Actions
+- **Postmark**: confirm the sender address (a sender signature) or its domain in your Postmark account, then
+  open the server you will use, tab **API Tokens**, and copy the **Server API token** (36 characters). While
+  the account is pending approval, Postmark only delivers to addresses of the sender's domain.
+- **Resend**: verify your sending domain (**Domains**), then create an API key (**API Keys**); the
+  **Sending access** permission is enough (it starts with `re_`). Without a verified domain, Resend only sends
+  to your own address.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+In Gladys, choose the provider, fill in its token or key (the field of the other provider is ignored), the
+sender address, optionally the sender name, the recipients (1 to 10 addresses separated by commas), the
+default subject and the daily limit; save, then click **Test**.
 
-## Scenes
+The token and the key are kept by Gladys in its database, never shown again, and sent only to their provider
+(`api.postmarkapp.com` or `api.resend.com`, over HTTPS).
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+## What protects your account and your bill
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+- **Fixed recipients and sender**: only the administrator chooses them, in the configuration. Nothing a scene
+  writes becomes a header: the subject is one line (line breaks removed), the sender name is quoted with its
+  quotes, angle brackets and line breaks removed, and no custom header is ever sent.
+- **Daily limit** (20 by default, 1 to 500): at most this many e-mails over any 24 hours, **one per
+  recipient** (an e-mail to 3 recipients counts 3; the Test e-mail counts 1), shared by both providers. Beyond
+  it nothing is sent (an e-mail that does not fit for all its recipients is refused whole) and the action fails
+  with the time of the next possible e-mail. The count is kept in `/data` across restarts. An e-mail is counted
+  before it leaves. It is given back only when nothing left: the provider answered one of the refusals its
+  documentation lists (below), or the connection never opened (connection refused, unknown name, network
+  unreachable). No answer, a cut connection, a throttling or a quota (429), a 5xx, a redirect, a 409, a 4xx
+  without the provider's error body (a proxy page) or with an error the provider does not document there keep
+  it counted: it may have left.
+- **/data not safe**: while `/data` is not read yet, unreadable, too slow (more than 1 second) or a write
+  fails, the count could not survive a restart. Then only **2 e-mails per rolling 24 hours** leave (counted in
+  memory, one per recipient); the next is refused (“/data is unread, unreadable or cannot be written…”) and
+  the status says so. A `/data` that does not exist yet (first start) is normal: the daily limit applies.
+- **Never sent twice**: the provider accepts an e-mail with a `200` and its id; the integration never sends an
+  e-mail again, whatever happened. When the provider did not confirm, the action fails with “it may have been
+  sent, so it is not sent again”.
+- **Texts bounded**: subject 200 characters at most; text 10,000 characters at most; plain text only, UTF-8.
+- **One request at a time**, 10 waiting; beyond, or when the wait would leave too little time, “too many
+  e-mails at once” and nothing is sent. Two requests start at least **1 second** apart (Resend allows 10
+  requests per second per team; Postmark publishes no figure). An e-mail waiting while the provider, its
+  credential or the sender changes, or whose recipient is removed from the list, is not sent.
+- **Pauses**: after a throttling (429), a server error (5xx), a denial (the server or key may not send), a
+  suspended account or a reached quota, nothing is sent for 60 seconds, doubled at each new failure up to 1
+  hour (a `Retry-After` is followed up to 6 hours), Test included. The pause is kept in `/data`. It is about the
+  provider that answered: choosing the other provider lifts it at once. Saving another credential or sender
+  lifts a pause set by a denial, a suspended account or a quota at once (a throttling or 5xx pause stays).
+- **Refused credential**: only Postmark's `401` with `ErrorCode` 10, or Resend's `401` `missing_api_key` /
+  `validation_error` and `403` `restricted_api_key` / `suspended_api_key`. Then nothing more is sent with it
+  until it changes, the provider changes or the Test button succeeds (the Test button tries a refused
+  credential too, outside a pause). Only two 8-bit prints of a salted HMAC are kept in `/data`, never the
+  credential; a new one entered while the integration runs is tried even if its prints happen to match (one
+  entered while it was stopped is blocked by such a match, 1 chance in 65,536: the Test button then lifts it).
+- **Sender not confirmed** (Postmark `422` with `ErrorCode` 400, 401 or 412; Resend `403`
+  `validation_error`), **inactive recipient** (Postmark `ErrorCode` 406), **invalid e-mail** (Postmark `422`
+  with another `ErrorCode`, `404`, `413`, `415`; Resend `400`, `404`, `405`, `422` with their documented
+  names): nothing was sent; the action fails with the reason. No pause.
 
-## Dashboard
+## Status
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+| Status                                                    | Meaning                                                                                 |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Ready with Postmark / Resend                              | Settings filled in; the credential is checked at the first e-mail or the Test button.   |
+| … accepted the last e-mail                                | With the count of the last 24 hours and the limit.                                      |
+| … accepted the credential, the sender and a test e-mail   | The last Test succeeded (the test address delivers nothing).                            |
+| Refused / denied / not confirmed / paused / limit reached | Nothing is sent; the text says until when or what to change.                            |
+| Daily counter not saved                                   | `/data` is unread, read-only or slow: only 2 e-mails per 24 hours leave until it works. |
 
-## Troubleshooting
+## Privacy
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The logs show addresses masked (`j***@e***.com`); the token, the key, subjects and texts are never logged, put
+in the status or written to `/data`, nor the texts of the providers' error answers (they may quote an
+address). `/data/postmark-resend.json` holds the times of the e-mails of the last 24 hours, the pause (with
+the name of the provider that set it) and the prints of a refused credential.
+
+## Limits
+
+- Plain text only; no attachment, no template, no HTML, no message stream other than Postmark's default
+  transactional one.
+- E-mails are not received; bounces and complaints are not read.
+- The limits of your plan at the provider apply on top of the daily limit.
+- Postmark's `POSTMARK_API_TEST` token is refused (it delivers nothing): use the Test button.
