@@ -208,8 +208,8 @@
         "fr": "Envoyer un e-mail (Postmark / Resend)"
       },
       "description": {
-        "en": "Sends one plain-text e-mail to the recipients of the configuration through the provider chosen, within the daily limit. Never sent twice: when the provider does not confirm, the action fails without sending again.",
-        "fr": "Envoie un e-mail en texte brut aux destinataires de la configuration par le fournisseur choisi, dans la limite du plafond journalier. Jamais envoyé deux fois : si le fournisseur ne confirme pas, l’action échoue sans renvoyer."
+        "en": "Sends one plain-text e-mail to the recipients of the configuration through the provider chosen, within the daily limit. Several recipients get one and the same e-mail and see each other's addresses: name a recipient to avoid that. Never sent twice: when the provider does not confirm, the action fails without sending again.",
+        "fr": "Envoie un e-mail en texte brut aux destinataires de la configuration par le fournisseur choisi, dans la limite du plafond journalier. Plusieurs destinataires reçoivent un même e-mail et voient les adresses des autres : nommez un destinataire pour l’éviter. Jamais envoyé deux fois : si le fournisseur ne confirme pas, l’action échoue sans renvoyer."
       },
       "timeout_seconds": 30,
       "fields": [
@@ -222,8 +222,8 @@
             "fr": "Destinataire (vide : tous les destinataires de la configuration)"
           },
           "description": {
-            "en": "One of the addresses of the configuration; any other is refused.",
-            "fr": "Une des adresses de la configuration ; toute autre est refusée."
+            "en": "One of the addresses of the configuration; any other is refused. Empty: one e-mail to all of them, who see each other's addresses.",
+            "fr": "Une des adresses de la configuration ; toute autre est refusée. Vide : un seul e-mail à tous, qui voient les adresses des autres."
           },
           "placeholder": {
             "en": "me@example.com",

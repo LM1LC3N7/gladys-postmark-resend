@@ -7,16 +7,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { cleanText, fp8, fromAddress, recipientsOf } from '../src/app.js';
 import { maskEmail, oneLine, parseEmail, parseRecipients, readConfig } from '../src/config.js';
 import { ProviderError, createMailer } from '../src/providers.js';
-import { createMemoryStore } from '../src/store.js';
+import { FileStore, createMemoryStore } from '../src/store.js';
 import { testClock, waitFor } from './helpers/clock.js';
 import {
   CONFIG,
   RESEND_CONFIG,
   RESEND_KEY,
+  RESEND_KEY_2,
   TOKEN,
   TOKEN_2,
   HOUR,
@@ -1383,4 +1387,129 @@ test('a pause of an older /data (no print of the settings) is lifted by a key ch
   await gladys.fake.configUpdated({ ...CONFIG, postmark_server_token: TOKEN_2 });
   assert.equal((await sceneSend(gladys)).success, true);
   assert.equal(mailer.calls.length, 1);
+});
+
+// --- A corrupt /data: the counter is lost, never zero ---------------------------------
+
+const TEN_SENDS = JSON.stringify({
+  sends: Array.from({ length: 10 }, (_, i) => START - (i + 1) * MINUTE),
+});
+
+for (const [label, content] of [
+  ['a truncated file', TEN_SENDS.slice(0, -12)],
+  ['an array', '[1,2,3]'],
+  ['a number', '42'],
+]) {
+  test(`a corrupt /data (${label}): never a zero count, only the spare budget leaves for 24 h, also after a restart`, async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'postmark-resend-corrupt-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    await writeFile(join(dir, 'postmark-resend.json'), content);
+    const config = { ...CONFIG, daily_limit: 10 };
+    const clock = testClock({ start: START });
+    const first = await makeApp({ config, store: new FileStore({ dir }), clock });
+    await waitFor(() => first.app.storeReady, '/data read');
+    await clock.advance(SECOND);
+    assert.ok((await readdir(dir)).includes('postmark-resend.json.bad'));
+    assert.equal((await sceneSend(first.gladys)).success, true);
+    assert.equal((await sceneSend(first.gladys)).success, true);
+    assert.match((await sceneSend(first.gladys)).error, /only 2 e-mails/);
+    assert.equal(first.mailer.calls.length, 2);
+    assert.match(lastStatus(first.gladys)[1], /only 2 e-mails per 24 hours leave/);
+    await first.app.stop();
+    // Restarted on the file it wrote (valid now): the spare budget stays used.
+    const again = await makeApp({ config, store: new FileStore({ dir }), clock });
+    await waitFor(() => again.app.storeReady, '/data read');
+    await clock.advance(SECOND);
+    assert.equal((await sceneSend(again.gladys)).success, false);
+    assert.equal(again.mailer.calls.length, 0);
+    // A day later the normal limit (10) applies again.
+    await clock.advance(DAY);
+    assert.equal((await sceneSend(again.gladys)).success, true);
+    assert.equal((await sceneSend(again.gladys)).success, true);
+    assert.equal((await sceneSend(again.gladys)).success, true);
+    await again.app.stop();
+  });
+}
+
+// --- stop() and the write queue of /data -------------------------------------------------
+
+test('stop(): a /data whose flush never ends holds the stop back for 1 s at most, no timer left', async () => {
+  const store = createMemoryStore();
+  const { app, clock } = await makeApp({ store });
+  store.flush = () => new Promise(() => {});
+  let stopped = false;
+  const stopping = app.stop().then(() => {
+    stopped = true;
+  });
+  await settle();
+  assert.equal(stopped, false, 'waits for the flush');
+  await tick(clock, 1000);
+  await stopping;
+  assert.equal(stopped, true);
+  assert.equal(clock.pending, 0);
+});
+
+test('stop(): waits for a slow write that ends within the second', async () => {
+  const store = createMemoryStore();
+  const { app, clock } = await makeApp({ store });
+  let written = false;
+  store.flush = () =>
+    new Promise((resolve) =>
+      clock.timers.setTimeout(() => {
+        written = true;
+        resolve();
+      }, 500),
+    );
+  let stopped = false;
+  const stopping = app.stop().then(() => {
+    stopped = true;
+  });
+  await tick(clock, 400);
+  await settle();
+  assert.equal(stopped, false, 'the write is not over');
+  await tick(clock, 200);
+  await stopping;
+  assert.equal(written, true);
+  assert.equal(clock.pending, 0);
+});
+
+// --- Resend: "API key is invalid" ------------------------------------------------------------
+
+test('Resend 400 "API key is invalid": the key is refused, nothing more is sent with it, a new key is tried', async (t) => {
+  let hits = 0;
+  const srv = createServer((req, res) => {
+    req
+      .on('data', () => {})
+      .on('end', () => {
+        hits += 1;
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            statusCode: 400,
+            name: 'validation_error',
+            message: 'API key is invalid',
+          }),
+        );
+      });
+  });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    srv.closeAllConnections();
+    return new Promise((resolve) => srv.close(resolve));
+  });
+  const url = `http://127.0.0.1:${srv.address().port}/emails`;
+  const { gladys, clock } = await makeApp({
+    config: RESEND_CONFIG,
+    mailer: createMailer({ userAgent: 't', urlOf: () => url }),
+  });
+  await clock.advance(SECOND);
+  assert.equal((await sceneSend(gladys)).success, false);
+  assert.equal(hits, 1);
+  assert.match(lastStatus(gladys)[1], /^Resend refused/);
+  assert.equal((await sceneSend(gladys)).success, false);
+  assert.equal((await sceneSend(gladys)).success, false);
+  assert.equal(hits, 1, 'nothing more with this key');
+  await gladys.fake.configUpdated({ ...RESEND_CONFIG, resend_api_key: RESEND_KEY_2 });
+  await sceneSend(gladys);
+  assert.equal(hits, 2, 'a new key is always tried');
 });

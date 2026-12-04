@@ -6,7 +6,7 @@
 // temporary file (fsync), a rename and an fsync of the directory, one save
 // after the other. A missing file is empty; a file that cannot be read
 // (EACCES, EIO, too large) is NOT empty: never overwritten; one that does not
-// parse is moved aside to `.bad` first.
+// parse is moved aside to `.bad` first and counts as a lost counter (`corrupt`).
 // -----------------------------------------------------------------------------
 
 import { open, readFile, rename } from 'node:fs/promises';
@@ -32,7 +32,11 @@ export class FileStore {
     this.queue = Promise.resolve();
   }
 
-  /** The saved object; {} when the file does not exist; throws when it cannot be read. */
+  /**
+   * The saved object; {} when the file does not exist; `{ corrupt: true }` when
+   * it was torn or foreign (set aside: the count it held is unknown, never zero);
+   * throws when it cannot be read.
+   */
   async load() {
     let text;
     try {
@@ -49,12 +53,12 @@ export class FileStore {
       // A torn or foreign file: set aside as `.bad` (kept for a look), never
       // overwritten in place; when it cannot be moved, it is unreadable.
       await this.setAside();
-      return {};
+      return { corrupt: true };
     }
     if (data && typeof data === 'object' && !Array.isArray(data)) return data;
     // Valid JSON but not ours (an array, a number): set aside like a torn file.
     await this.setAside();
-    return {};
+    return { corrupt: true };
   }
 
   /** Moves the file to `.bad`; when it cannot be moved, it is unreadable. */

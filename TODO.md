@@ -31,6 +31,11 @@
       testing article; Resend: "Test emails count against your account's
       sending quota").
 
+## Next patch
+
+- `FileStore.load()`: `stat` before `readFile` so a file over 1 MB is never read whole.
+- A scene recipient list of one e-mail per recipient (hidden addresses), for a 0.2.
+
 ## Later
 
 - An HTML part, attachments (a camera image), templates, Postmark message
@@ -64,9 +69,11 @@ https://api.resend.com/emails` without a key answers 401 `missing_api_key`.
   Postmark 401 + `ErrorCode` 10 (refused), 422 + numeric `ErrorCode` (300,
   402, 403, 11 and unknown codes invalid; 400, 401, 412 unverified; 406
   inactive recipient; 413 suspended; 422, 1480 denied), 404, 413, 415
-  (invalid). Resend per status and name: 401 `missing_api_key` /
+  with a numeric `ErrorCode` in the body (invalid; without one a proxy may have
+  answered: may have left). Resend per status and name: 401 `missing_api_key` /
   `validation_error`, 403 `restricted_api_key` / `suspended_api_key`
-  (refused); 401 `restricted_api_key`, 403 `invalid_permission` (denied); 403
+  (refused), and a `validation_error` whose message is exactly "API key is
+  invalid" at 400, 401 or 403 (refused: the key itself); 401 `restricted_api_key`, 403 `invalid_permission` (denied); 403
   `validation_error` (unverified: domain or testing mode); 400, 404, 405, 422
   with their documented names (invalid). Everything else, 409 and every 429
   included (also Resend's `daily_quota_exceeded` / `monthly_quota_exceeded`,
@@ -97,5 +104,16 @@ https://api.resend.com/emails` without a key answers 401 `missing_api_key`.
   team; Postmark: no figure), on the monotonic clock; a wait leaving less than
   2 s before the deadline refuses at once ("busy"). No Resend
   `Idempotency-Key`: nothing is ever sent again, so it would protect nothing.
+- **A torn or foreign /data** is set aside as `.bad` and read as a lost
+  counter, never as zero: `load()` returns `{ corrupt: true }`, only the
+  spare budget (2) leaves for 24 h, the end of that window kept in /data
+  (`unsafe.until`) so a restart does not give the budget again.
+- **`stop()`** waits for the write queue of /data 1 s at most.
+- **Pause prints**: a denial, suspended or quota pause keeps two 8-bit prints
+  of a salted HMAC of provider + credential + sender in /data (needed to lift
+  the pause on a new credential; 16 bits of a key that did authenticate).
+- **Pause and provider switch**: A (429), then B, then A forgets A's pause
+  (a pause is about the provider that set it); bounded by the 1 s spacing,
+  the limit and the pause B's own answers would set.
 - **/data unread, unreadable, slow or not writable = spare budget** of 2
   e-mails per rolling 24 hours (as gladys-amazon-ses).

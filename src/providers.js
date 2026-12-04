@@ -81,6 +81,7 @@ const RESEND = {
     invalid_attachment: 'invalid',
   },
 };
+const RESEND_BAD_KEY = 'API key is invalid';
 const RESEND_QUOTAS = new Set(['daily_quota_exceeded', 'monthly_quota_exceeded']);
 
 export class ProviderError extends Error {
@@ -173,9 +174,13 @@ export function classifyPostmark(status, text, headers = new Headers()) {
     const kind = Object.hasOwn(POSTMARK_422, code) ? POSTMARK_422[code] : 'invalid';
     fail(kind, status, `HTTP 422 ErrorCode ${code}`);
   }
-  if (POSTMARK_REFUSED_STATUS.has(status)) fail('invalid', status, `HTTP ${status}`);
-  // A redirect (never followed: the token would go with it), a 401 or 422
-  // without a Postmark body, any other status: not a certain refusal.
+  // These statuses refuse the request only with a Postmark body (an ErrorCode):
+  // without one, a proxy may have answered, so the e-mail may have left.
+  if (POSTMARK_REFUSED_STATUS.has(status) && code !== null) {
+    fail('invalid', status, `HTTP ${status} ErrorCode ${code}`);
+  }
+  // A redirect (never followed: the token would go with it), a 401, 404, 413,
+  // 415 or 422 without a Postmark body, any other status: not a certain refusal.
   fail('unexpected', status, code === null ? '' : `ErrorCode ${code}`, 'maybe');
 }
 
@@ -198,6 +203,16 @@ export function classifyResend(status, text, headers = new Headers()) {
     );
   }
   if (status >= 500) fail('unavailable', status, name, 'maybe', retryAfterMs(headers));
+  // "API key is invalid" is documented as a 400 and a 401 `validation_error`
+  // (a 403 is read alike): the key itself is refused. The message is compared,
+  // never kept or logged.
+  if (
+    name === 'validation_error' &&
+    [400, 401, 403].includes(status) &&
+    data?.message === RESEND_BAD_KEY
+  ) {
+    fail('refused', status, `HTTP ${status} ${name}`);
+  }
   // Own keys only: a name such as "constructor" is not a documented refusal.
   const table = Object.hasOwn(RESEND, status) ? RESEND[status] : null;
   const kind = table && Object.hasOwn(table, name) ? table[name] : '';

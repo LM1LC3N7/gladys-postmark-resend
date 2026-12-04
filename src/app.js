@@ -182,6 +182,7 @@ export class MailApp {
     this.storeTimer = null;
     this.firstLoad = null;
     this.sends = []; // monotonic times of the e-mails that left (or may have), last 24 h
+    this.unsafeUntil = 0; // monotonic: a lost counter (corrupt /data) allows the spare budget only until then
     this.spare = []; // those counted while /data could not keep them (in memory only)
     this.pauseUntil = 0; // monotonic
     this.pauseStep = 0;
@@ -240,7 +241,8 @@ export class MailApp {
     for (const c of this.controllers) c.abort();
     for (const wake of [...this.sleeps]) wake();
     for (const w of this.configWaiters.splice(0)) w();
-    await this.store.flush?.();
+    // A /data that never answers (a hung volume) never holds the stop back.
+    await within(this.store.flush?.(), SAVE_BUDGET_MS, this.timers);
   }
 
   // --- Configuration -----------------------------------------------------------
@@ -407,6 +409,20 @@ export class MailApp {
       if (ago < DAY_MS) restored.push(now - ago);
     }
     this.sends = [...restored, ...this.sends].sort((a, b) => a - b).slice(-MAX_DAILY_LIMIT);
+    // A torn or foreign file was set aside: what it counted is unknown, so for a
+    // whole day only the spare budget may leave (kept in /data across restarts,
+    // with the e-mails sent since counting against it).
+    let unsafeLeft = 0;
+    if (data?.corrupt === true) unsafeLeft = DAY_MS;
+    else if (Number.isFinite(data?.unsafe?.until)) {
+      unsafeLeft = Math.min(DAY_MS, Math.max(0, data.unsafe.until - wall));
+    }
+    if (unsafeLeft > 0 && now + unsafeLeft > this.unsafeUntil) {
+      this.unsafeUntil = now + unsafeLeft;
+      const since = this.unsafeUntil - DAY_MS;
+      const known = new Set(this.spare);
+      for (const at of this.sends) if (at >= since && !known.has(at)) this.spare.push(at);
+    }
     const pause = data?.pause;
     if (pause && Number.isFinite(pause.until)) {
       const left = pause.until - wall;
@@ -474,6 +490,7 @@ export class MailApp {
             }
           : null,
       refused: this.refused ? { ...this.refused } : null,
+      ...(this.unsafeUntil > now ? { unsafe: { until: wall + (this.unsafeUntil - now) } } : {}),
     };
   }
 
@@ -692,19 +709,21 @@ export class MailApp {
       this.sends.push(...marks);
       const saved = await within(this.save(), SAVE_BUDGET_MS, this.timers, false);
       if (!saved) this.setPersisted(false);
+      // A saved count is not enough while the counter of a corrupt /data is lost.
+      const unsafe = !saved || this.unsafeUntil > this.now();
       // Everything read again, this e-mail set apart: it was counted for the
       // save only. Back in the count just after, with no wait in between.
       this.unmark(marks);
       try {
         this.recheck(startCfg, { to, test, count });
-        if (!saved && this.spareUsed() + count > SPARE_EMAILS) throw this.error('data_unsafe');
+        if (unsafe && this.spareUsed() + count > SPARE_EMAILS) throw this.error('data_unsafe');
       } catch (err) {
         marks.length = 0;
         this.save();
         throw err;
       }
       this.sends.push(...marks);
-      if (!saved) this.spare.push(...marks);
+      if (unsafe) this.spare.push(...marks);
       if (this.stopped) {
         this.uncount(marks);
         throw this.error('stopped');
@@ -908,7 +927,7 @@ export class MailApp {
     // /data not read, read-only or slow: the count is not saved (the limit,
     // the pause and a refusal kept there may also be unknown).
     const good = ['working', 'tested', 'ready'];
-    if (!this.storeReady || this.persisted === false) {
+    if (!this.storeReady || this.persisted === false || this.unsafeUntil > this.now()) {
       // Only the spare budget leaves; once used, nothing does.
       if (this.spareUsed() >= SPARE_EMAILS) return { ok: false, key: 'data_unsafe' };
       if (good.includes(this.outcome)) return { ok: true, key: 'not_persisted' };

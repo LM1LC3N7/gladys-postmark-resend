@@ -158,9 +158,15 @@ test('Postmark: 401 ErrorCode 10 is a refused token; 422 per ErrorCode; nothing 
     assert.ok(!JSON.stringify(error).includes('secret text'));
   }
   for (const status of [404, 413, 415]) {
-    const { error } = await send(t, reply(status, 'nope'));
+    const { error } = await send(t, postmark(status, 300));
     assert.equal(error.kind, 'invalid', `${status}`);
     assert.equal(error.sent, false);
+    // Without a Postmark body (a proxy page, an empty answer): it may have left.
+    for (const body of ['nope', '', { Message: 'x' }, { ErrorCode: '300' }]) {
+      const other = await send(t, reply(status, body));
+      assert.equal(other.error.kind, 'unexpected', `${status} ${JSON.stringify(body)}`);
+      assert.equal(other.error.sent, 'maybe');
+    }
   }
 });
 
@@ -206,6 +212,29 @@ test('Resend: the documented refusals, per status and name; nothing sent; no tex
     assert.equal(error.detail, `HTTP ${status} ${name}`);
     assert.ok(!JSON.stringify(error).includes('secret text'));
   }
+});
+
+test('Resend: "API key is invalid" (400, 401 or 403) refuses the key; another validation message does not', async (t) => {
+  const body = (status, message) =>
+    reply(status, { statusCode: status, name: 'validation_error', message });
+  for (const status of [400, 401, 403]) {
+    const { error } = await send(t, body(status, 'API key is invalid'), { provider: 'resend' });
+    assert.equal(error.kind, 'refused', `${status}`);
+    assert.equal(error.sent, false);
+    assert.ok(!JSON.stringify(error).includes('API key'));
+  }
+  assert.equal(
+    (await send(t, body(400, 'Invalid `to` field'), { provider: 'resend' })).error.kind,
+    'invalid',
+  );
+  assert.equal(
+    (await send(t, body(403, 'The domain is not verified'), { provider: 'resend' })).error.kind,
+    'unverified',
+  );
+  assert.equal(
+    (await send(t, body(400, 'API key is invalid.'), { provider: 'resend' })).error.kind,
+    'invalid',
+  );
 });
 
 test('Resend: a name at the wrong status, no name, a 409 or a proxy page may have left', async (t) => {

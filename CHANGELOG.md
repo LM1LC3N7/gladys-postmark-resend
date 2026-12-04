@@ -25,3 +25,10 @@ the notes of the version's GitHub Release.
   time, 1 s between two; a pause after a throttling, a quota, a 5xx, a denial
   or a suspended account, about the provider that set it; a credential refused
   by the provider never sent again by itself.
+- A cut or foreign `/data` file is set aside and never read as an empty count:
+  for 24 hours only the 2 e-mails of the spare budget leave, also after a
+  restart.
+- Stopping waits for `/data` 1 second at most.
+- Resend: “API key is invalid” (400, 401 or 403) refuses the key; Postmark 404,
+  413 and 415 give the e-mail back only with a Postmark error code in the body.
+- The scene action says that several recipients see each other's addresses.

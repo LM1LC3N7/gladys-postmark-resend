@@ -60,6 +60,9 @@ fournisseur (`api.postmarkapp.com` ou `api.resend.com`, en HTTPS).
   ralentissement ou un quota (429), un 5xx, une redirection, un 409, un 4xx sans le corps d’erreur du
   fournisseur (une page de proxy) ou avec une erreur qu’il ne documente pas à cet endroit le laissent compté :
   il a pu partir.
+- **/data abîmé** : un fichier coupé ou étranger est mis de côté en `postmark-resend.json.bad` ; le compte qu’il
+  contenait est inconnu, jamais nul : pendant 24 heures, seuls les 2 e-mails du budget de secours partent (même
+  après un redémarrage).
 - **/data pas sûr** : tant que `/data` n’est pas encore lu, est illisible, trop lent (plus d’une seconde) ou
   qu’une écriture échoue, le compte ne survivrait pas à un redémarrage. Seuls **2 e-mails par 24 heures
   glissantes** partent alors (comptés en mémoire, un par destinataire) ; le suivant est refusé (« /data n’est
@@ -82,7 +85,8 @@ fournisseur (`api.postmarkapp.com` ou `api.resend.com`, en HTTPS).
   aussitôt. Enregistrer un autre identifiant ou expéditeur lève aussitôt une pause due à un refus, un compte
   suspendu ou un quota (une pause de ralentissement ou de 5xx reste).
 - **Identifiant refusé** : seulement le `401` de Postmark avec `ErrorCode` 10, ou les `401`
-  `missing_api_key` / `validation_error` et `403` `restricted_api_key` / `suspended_api_key` de Resend. Plus
+  `missing_api_key` / `validation_error`, `403` `restricted_api_key` / `suspended_api_key` et `400` ou `403`
+  `validation_error` de message « API key is invalid » de Resend. Plus
   rien n’est alors envoyé avec lui tant qu’il ne change pas, que le fournisseur ne change pas ou que le bouton
   Tester ne réussit pas (le bouton Tester essaie aussi un identifiant refusé, hors pause). Seules deux
   empreintes de 8 bits d’un HMAC salé sont gardées dans `/data`, jamais l’identifiant ; un nouveau saisi
@@ -90,7 +94,7 @@ fournisseur (`api.postmarkapp.com` ou `api.resend.com`, en HTTPS).
   arrêtée est bloqué par une telle coïncidence, 1 chance sur 65 536 : le bouton Tester la lève alors).
 - **Expéditeur non confirmé** (Postmark `422` avec `ErrorCode` 400, 401 ou 412 ; Resend `403`
   `validation_error`), **destinataire inactif** (Postmark `ErrorCode` 406), **e-mail invalide** (Postmark
-  `422` avec un autre `ErrorCode`, `404`, `413`, `415` ; Resend `400`, `404`, `405`, `422` avec leurs noms
+  `422` avec un autre `ErrorCode`, `404`, `413`, `415` avec un `ErrorCode` de Postmark dans le corps ; Resend `400`, `404`, `405`, `422` avec leurs noms
   documentés) : rien n’est parti ; l’action échoue avec la raison. Pas de pause.
 
 ## Statut
@@ -108,8 +112,9 @@ fournisseur (`api.postmarkapp.com` ou `api.resend.com`, en HTTPS).
 Les journaux montrent les adresses masquées (`j***@e***.com`) ; le jeton, la clé, les objets et les textes
 ne sont jamais journalisés, mis dans le statut ni écrits dans `/data`, pas plus que les textes des réponses
 d’erreur des fournisseurs (ils peuvent citer une adresse). `/data/postmark-resend.json` contient les heures
-des e-mails des dernières 24 heures, la pause (avec le nom du fournisseur qui l’a posée) et les empreintes
-d’un identifiant refusé.
+des e-mails des dernières 24 heures, la pause (avec le nom du fournisseur qui l’a posée), les empreintes
+d’un identifiant refusé ou de l’identifiant derrière une pause de refus, et, après un fichier abîmé, la fin
+des 24 heures où 2 e-mails seulement peuvent partir.
 
 ## Limites
 

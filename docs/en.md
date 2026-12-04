@@ -54,6 +54,8 @@ The token and the key are kept by Gladys in its database, never shown again, and
   unreachable). No answer, a cut connection, a throttling or a quota (429), a 5xx, a redirect, a 409, a 4xx
   without the provider's error body (a proxy page) or with an error the provider does not document there keep
   it counted: it may have left.
+- **/data damaged**: a file that is cut or not ours is set aside as `postmark-resend.json.bad`; the count it held
+  is unknown, never zero: for 24 hours only the 2 e-mails of the spare budget leave (also after a restart).
 - **/data not safe**: while `/data` is not read yet, unreadable, too slow (more than 1 second) or a write
   fails, the count could not survive a restart. Then only **2 e-mails per rolling 24 hours** leave (counted in
   memory, one per recipient); the next is refused (“/data is unread, unreadable or cannot be written…”) and
@@ -72,14 +74,15 @@ The token and the key are kept by Gladys in its database, never shown again, and
   provider that answered: choosing the other provider lifts it at once. Saving another credential or sender
   lifts a pause set by a denial, a suspended account or a quota at once (a throttling or 5xx pause stays).
 - **Refused credential**: only Postmark's `401` with `ErrorCode` 10, or Resend's `401` `missing_api_key` /
-  `validation_error` and `403` `restricted_api_key` / `suspended_api_key`. Then nothing more is sent with it
+  `validation_error`, `403` `restricted_api_key` / `suspended_api_key`, and a `400` or `403` `validation_error`
+  whose message is “API key is invalid”. Then nothing more is sent with it
   until it changes, the provider changes or the Test button succeeds (the Test button tries a refused
   credential too, outside a pause). Only two 8-bit prints of a salted HMAC are kept in `/data`, never the
   credential; a new one entered while the integration runs is tried even if its prints happen to match (one
   entered while it was stopped is blocked by such a match, 1 chance in 65,536: the Test button then lifts it).
 - **Sender not confirmed** (Postmark `422` with `ErrorCode` 400, 401 or 412; Resend `403`
   `validation_error`), **inactive recipient** (Postmark `ErrorCode` 406), **invalid e-mail** (Postmark `422`
-  with another `ErrorCode`, `404`, `413`, `415`; Resend `400`, `404`, `405`, `422` with their documented
+  with another `ErrorCode`, `404`, `413`, `415` with a Postmark `ErrorCode` in the body; Resend `400`, `404`, `405`, `422` with their documented
   names): nothing was sent; the action fails with the reason. No pause.
 
 ## Status
@@ -97,7 +100,8 @@ The token and the key are kept by Gladys in its database, never shown again, and
 The logs show addresses masked (`j***@e***.com`); the token, the key, subjects and texts are never logged, put
 in the status or written to `/data`, nor the texts of the providers' error answers (they may quote an
 address). `/data/postmark-resend.json` holds the times of the e-mails of the last 24 hours, the pause (with
-the name of the provider that set it) and the prints of a refused credential.
+the name of the provider that set it), the prints of a refused credential or of the credential behind a denial
+pause, and, after a damaged file, the end of the 24 hours during which only 2 e-mails may leave.
 
 ## Limits
 
