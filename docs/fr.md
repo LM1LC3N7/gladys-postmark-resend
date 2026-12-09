@@ -6,6 +6,8 @@ configuration ; elle n’en lit jamais. Cette intégration n’a jamais été te
 Resend : elle a été construite d’après la documentation officielle des deux fournisseurs et testée contre des
 faux serveurs locaux. Les retours sont bienvenus.
 
+Postmark et son logo sont des marques d'ActiveCampaign, LLC ; Resend et son logo sont des marques de Plus Five Five, Inc. Cette intégration est non officielle, sans lien avec ActiveCampaign, LLC, Postmark, Plus Five Five, Inc. ni Resend, et non approuvée par eux.
+
 ## Ce qui part, et quand
 
 Un e-mail ne part que par l’un de ces deux chemins :

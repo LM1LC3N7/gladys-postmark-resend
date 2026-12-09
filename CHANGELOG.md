@@ -10,6 +10,10 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- Trademark notice completed: Postmark and Resend and their logos (no logo on the cover: two providers, one logo cannot stand for both)
+
 ## [0.1.1] - 2026-12-04
 
 ### Added

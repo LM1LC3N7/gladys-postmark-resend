@@ -23,6 +23,8 @@ fake servers.
 
 Documentation: [English](docs/en.md) · [Français](docs/fr.md).
 
+Postmark and its logo are trademarks of ActiveCampaign, LLC; Resend and its logo are trademarks of Plus Five Five, Inc. This integration is unofficial and is not affiliated with, endorsed or sponsored by ActiveCampaign, LLC, Postmark, Plus Five Five, Inc. or Resend.
+
 ## Development
 
 ```bash

@@ -6,6 +6,8 @@ it never reads any. This integration has never been tested with a real Postmark 
 built from the official documentation of both providers and tested against local fake servers. Reports are
 welcome.
 
+Postmark and its logo are trademarks of ActiveCampaign, LLC; Resend and its logo are trademarks of Plus Five Five, Inc. This integration is unofficial and is not affiliated with, endorsed or sponsored by ActiveCampaign, LLC, Postmark, Plus Five Five, Inc. or Resend.
+
 ## What leaves, and when
 
 An e-mail leaves only on one of these two paths:

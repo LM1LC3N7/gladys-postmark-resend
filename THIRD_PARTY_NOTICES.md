@@ -8,8 +8,7 @@ No code of it is copied into this repository.
 
 ## Postmark and Resend
 
-"Postmark" is a trademark of ActiveCampaign, LLC and "Resend" a trademark of
-Resend, Inc., used only to name the services this integration talks to. The
+Postmark and its logo are trademarks of ActiveCampaign, LLC; Resend and its logo are trademarks of Plus Five Five, Inc. This integration is unofficial and is not affiliated with, endorsed or sponsored by ActiveCampaign, LLC, Postmark, Plus Five Five, Inc. or Resend. The
 integration calls their public HTTP APIs (Postmark `POST /email`, Resend
 `POST /emails`) with plain `fetch`, written from their official documentation
 (https://postmarkapp.com/developer/api/overview,

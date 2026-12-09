@@ -45,6 +45,7 @@
 
 ## Decisions
 
+- Logo/trademark (2026-12-08): no logo on the cover: two providers share the module and the cover script places one logo only (Resend's brand kit https://resend.com/brand allows its wordmark unaltered; Postmark states no rules in https://postmarkapp.com/terms-of-service, which reserves its logos as AC PM content); owners read: ActiveCampaign, LLC (footer of postmarkapp.com) and Plus Five Five, Inc. (https://resend.com/legal/terms-of-service, section 14). The previous notice said 'Resend, Inc.': replaced by the name read.
 - **0.1.0 set by hand** in package.json, package-lock.json and the manifest
   (`docker_image` `ghcr.io/lm1lc3n7/gladys-postmark-resend:0.1.0`); the Release
   workflow takes over afterwards. The tests never pin the version; the
