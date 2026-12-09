@@ -1,6 +1,6 @@
 {
   "name": "gladys-postmark-resend",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Postmark / Resend for Gladys Assistant: e-mails from scenes to fixed recipients through Postmark or Resend, with a daily limit.",
   "type": "module",
